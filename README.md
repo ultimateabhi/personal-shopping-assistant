@@ -6,11 +6,12 @@ A personal shopping assistant powered by Claude AI that helps you find products,
 
 ## Features
 
-- **Intelligent Product Search**: Powered by Claude with Serper API integration (2500 free queries/month)
+- **Intelligent Product Search**: Powered by Claude with Google Custom Search API integration (best quality results)
 - **Visual Product Search**: Upload images to find similar products
 - **Natural Conversation**: Chat-based interface for easy product discovery
 - **Real-Time Results**: Product cards with images, prices, and direct links
-- **Model Selection**: Choose between Claude 3 Haiku (faster) and Claude 3.5 Sonnet (smarter)
+- **Model Selection**: Choose between Claude 3.5 Haiku (faster) and Claude 3.7 Sonnet (smarter)
+- **Flexible Search Providers**: Easy switching between Google, Serper, and Brave Search
 
 ## Getting Started
 
@@ -18,7 +19,12 @@ A personal shopping assistant powered by Claude AI that helps you find products,
 
 - Node.js 18+ installed
 - Anthropic API key ([Get one here](https://console.anthropic.com/))
-- Serper API key ([Get your free key here](https://serper.dev/) - 2500 queries/month, no credit card required)
+- **Google Custom Search API** (recommended):
+  - API Key from [Google Cloud Console](https://console.cloud.google.com/)
+  - Search Engine ID from [Programmable Search Engine](https://programmablesearchengine.google.com/controlpanel/create)
+  - 100 free queries/day
+- **OR** Serper API key ([Get free key](https://serper.dev/) - 2500 queries/month)
+- **OR** Brave Search API key ([Get key](https://brave.com/search/api/))
 
 ### Installation
 
@@ -35,7 +41,12 @@ npm install
 3. Create a `.env.local` file in the root directory:
 ```env
 ANTHROPIC_API_KEY=your_anthropic_api_key_here
-SERPER_API_KEY=your_serper_api_key_here
+
+# Google Custom Search (recommended)
+GOOGLE_API_KEY=your_google_api_key_here
+GOOGLE_CX=your_search_engine_id_here
+
+# OR use Serper/Brave as alternatives (see .env.local.example)
 ```
 
 4. Run the development server:
@@ -57,8 +68,9 @@ npm run dev
 
 - **Frontend**: Next.js 14, React, TailwindCSS, Shadcn/ui
 - **Backend**: Next.js API Routes, Edge Runtime
-- **AI**: Anthropic SDK (Claude 3 Haiku & Claude 3.5 Sonnet)
-- **Search**: Serper API (with abstraction layer for easy provider switching)
+- **AI**: Anthropic SDK (Claude 3.5 Haiku & Claude 3.7 Sonnet)
+- **Search**: Google Custom Search API (with abstraction layer for easy provider switching)
+- **MCP Integration**: Custom Google Search MCP server available
 
 ## Architecture
 
@@ -71,30 +83,34 @@ The application uses a modular search provider system:
 
 ## Switching Search Providers
 
-The search provider is abstracted in `lib/search/index.ts`. The app currently uses Serper (free tier), with Brave Search as an optional fallback.
+The search provider is abstracted in `lib/search/index.ts`. Priority order:
 
-To switch to another provider:
+1. **Google Custom Search** (if `GOOGLE_API_KEY` + `GOOGLE_CX` are set) - Best quality
+2. **Serper** (if `SERPER_API_KEY` is set) - 2500 free queries/month
+3. **Brave Search** (if `BRAVE_SEARCH_API_KEY` is set) - Fallback
+
+To add a new provider:
 
 1. Implement the `SearchProvider` interface in `lib/search/interface.ts`
 2. Create a new provider class (e.g., `lib/search/serpapi.ts`)
 3. Update `getSearchProvider()` in `lib/search/index.ts`
 4. Add the new API key to `.env.local`
 
-Currently available providers:
-- **Serper** (default) - 2500 free queries/month
-- **Brave Search** (fallback) - Requires API key
+### MCP Server Alternative
+
+For advanced use cases, a Google Custom Search MCP server is available in `../google-search-mcp/`. This allows Claude Code to access search directly via MCP tools.
 
 ## Development Commands
 
 ```bash
 # Run development server
-npm run dev
+GOOGLE_API_KEY=<key> GOOGLE_CX=<key> npm run dev
 
 # Build for production
 npm run build
 
 # Start production server
-npm start
+GOOGLE_API_KEY=<key> GOOGLE_CX=<key> npm start
 
 # Run linter
 npm run lint
@@ -103,8 +119,10 @@ npm run lint
 ## Environment Variables
 
 - `ANTHROPIC_API_KEY`: Your Anthropic API key (required)
-- `SERPER_API_KEY`: Your Serper API key (required - 2500 free queries/month)
-- `BRAVE_SEARCH_API_KEY`: Optional fallback if you prefer Brave Search
+- `GOOGLE_API_KEY`: Google Cloud API key (recommended)
+- `GOOGLE_CX`: Google Custom Search Engine ID (required with Google API)
+- `SERPER_API_KEY`: Serper API key (alternative - 2500 free queries/month)
+- `BRAVE_SEARCH_API_KEY`: Brave Search API key (alternative fallback)
 
 ## Example Queries
 

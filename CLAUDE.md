@@ -29,8 +29,10 @@ npm run lint
 
 Required environment variables in `.env.local`:
 - `ANTHROPIC_API_KEY`: Your Anthropic API key for Claude integration
-- `SERPER_API_KEY`: Your Serper API key for product search (2500 free queries/month)
-- `BRAVE_SEARCH_API_KEY`: Optional - fallback search provider
+- `GOOGLE_API_KEY`: Google Cloud API key for Custom Search (recommended)
+- `GOOGLE_CX`: Google Custom Search Engine ID (required with Google API)
+- `SERPER_API_KEY`: Serper API key for product search (alternative - 2500 free queries/month)
+- `BRAVE_SEARCH_API_KEY`: Brave Search API key (alternative fallback)
 
 ## Architecture
 
@@ -76,12 +78,19 @@ The API implements Claude's tool calling feature with a single tool:
 
 **Modular Design** (`lib/search/`):
 - `interface.ts`: Defines `SearchProvider` interface and `SearchOptions` type
-- `serper.ts`: Serper API implementation (default - 2500 free queries/month)
-- `brave.ts`: Brave Search API implementation (optional fallback)
+- `google.ts`: Google Custom Search API implementation (default - best quality)
+- `serper.ts`: Serper API implementation (alternative - 2500 free queries/month)
+- `brave.ts`: Brave Search API implementation (fallback)
 - `index.ts`: Factory function that returns the configured provider
 
-**How to Switch Providers**:
-The `index.ts` file automatically selects Serper if `SERPER_API_KEY` is set, otherwise falls back to Brave Search if `BRAVE_SEARCH_API_KEY` is set.
+**Provider Priority**:
+The `index.ts` file automatically selects providers in this order:
+1. Google Custom Search (if `GOOGLE_API_KEY` + `GOOGLE_CX` are set) - Best quality results
+2. Serper (if `SERPER_API_KEY` is set) - Free tier available
+3. Brave Search (if `BRAVE_SEARCH_API_KEY` is set) - Fallback
+
+**MCP Server Integration**:
+A Google Custom Search MCP server is available in `../google-search-mcp/` that exposes the `google_web_search` tool to Claude Code via the Model Context Protocol.
 
 To add a new provider:
 1. Create a new provider class implementing `SearchProvider` interface
@@ -151,7 +160,7 @@ interface Product {
    - Claude returns tool call → Backend executes search → Products returned to frontend
 5. **Model Selection**: Users can switch between Claude 3 Haiku (faster) and Claude 3.5 Sonnet (more capable) mid-conversation
 6. **Edge Runtime**: The API route uses Edge runtime for better performance
-7. **Search Provider**: Abstracted to allow easy switching between Serper (default), Brave Search, SerpAPI, etc.
+7. **Search Provider**: Abstracted to allow easy switching between Google Custom Search (default), Serper, Brave Search, SerpAPI, etc.
 
 ## Comparison to Financial Data Analyst App
 
@@ -163,7 +172,8 @@ This app is based on the financial-data-analyst reference implementation with ke
 | Right Panel | Chart visualizations | Product grid |
 | File Upload | PDF, CSV, images | Images only |
 | Output | ChartData objects | Product arrays |
-| External API | None | Serper API (free tier) |
+| External API | None | Google Custom Search API |
+| MCP Server | None | Optional (google-search-mcp) |
 
 ## TypeScript Configuration
 
